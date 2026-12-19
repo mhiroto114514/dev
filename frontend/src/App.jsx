@@ -3,6 +3,7 @@ import HistoryReport from './HistoryReport';
 import './history.css';
 import PrintPages from './PrintPages';
 import CsvImportForm from './CsvImportForm';
+import SchoolMaster from './SchoolMaster';
 
 const schoolCategoryLabels = {
   PUBLIC: '公立',
@@ -43,16 +44,20 @@ function App() {
   const [mode, setMode] = useState('single');
   return <>
     <style>{`@media print { @page { size: A4 ${mode === 'history' ? 'landscape' : 'portrait'}; margin: ${mode === 'history' ? '5mm' : '6mm'}; } }`}</style>
-    <nav className="report-tabs" aria-label="帳票の選択">
+    <nav className="report-tabs" aria-label="画面の選択">
       <button type="button" aria-pressed={mode === 'single'} onClick={() => setMode('single')}>
         個別帳票
       </button>
       <button type="button" aria-pressed={mode === 'history'} onClick={() => setMode('history')}>
         成績一覧
       </button>
+      <button type="button" aria-pressed={mode === 'schools'} onClick={() => setMode('schools')}>
+        登録高校編集
+      </button>
     </nav>
     <div hidden={mode !== 'single'}><SingleReport/></div>
     <div hidden={mode !== 'history'}><HistoryReport/></div>
+    {mode === 'schools' && <SchoolMaster categories={schoolCategoryLabels}/>}
   </>;
 }
 

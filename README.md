@@ -6,7 +6,7 @@
 ## 1. このシステムで何を動かすか
 
 CSVから判定と帳票を作成します。必要ソフトの導入は [first-time-setup.md](first-time-setup.md) を参照してください。
-成績は元CSV、学校情報は同梱のマスタCSVで管理します。PostgreSQLの準備は不要です。
+成績は元CSV、学校情報は「登録高校編集」で管理します。PostgreSQLの準備は不要です。
 
 1. Spring Boot（backend API）
 2. React + Vite（frontend 画面）
@@ -118,7 +118,7 @@ npm run dev
 
 ### 6-3. 学校マスタの読込エラー
 
-`backend/src/main/resources/school-master.csv` の列名・IDの重複・数値・区分を確認してください。
+第8節の保存先で、列名・IDの重複・数値・区分・使用状態を確認してください。
 エラーにはファイルと行番号が表示されます。マスタに誤りがある場合は起動を停止します。
 
 ### 6-4. 文字化けする
@@ -137,18 +137,28 @@ backend / frontend の各ターミナルで `Ctrl + C` を押します。
 
 成績はアプリ内に保存されません。単票・一覧ともCSVの生徒コード・氏名・成績を使います。元CSVは削除せず保管してください。
 
-学校マスタは `backend/src/main/resources/school-master.csv` です。列は `id,name,deviation,school_category` で、初期474件は旧 `data.sql` の記載順をIDとして移行しています。
+「登録高校編集」で高校番号または名前を検索できます。学科・コース別に登録し、番号は自動採番します。
+編集で高校名、区分、基準偏差値（0～100、小数第1位まで）を変更できます。保存後は再起動不要です。すでに表示中の帳票には再度「確認」を押すと反映されます。
+「使用停止」は通常一覧と番号対応表から除外します。過去・新規を問わず成績CSVからの判定には引き続き使えます。「表示対象」で「使用停止のみ」を選ぶと使用再開できます。
+番号対応表は検索条件によらず使用中の全件を番号順に出力します（UTF-8 BOM付き）。これは参照用で、復旧用ではありません。
+
+初回起動時のみ `backend/src/main/resources/school-master.csv`（旧SQL順の474件）を元に、以下の場所へ作成します。別PC・別ユーザーとは同期しません。
+
+- Windows配布版: `%LOCALAPPDATA%\HanasakiAdvisor\school-master.csv`
+- 開発版: `~/.hanasaki-advisor-dev/school-master.csv`（`--advisor.master-directory` でディレクトリ変更可）
+
+保存形式はUTF-8の `id,name,deviation,school_category,is_active` です。旧4列は全件使用中として読み込みます。
 区分は `PUBLIC`（公立）、`PRIVATE`（私立）、`NATIONAL`（国立）、`KOSEN`（高専）です。
 既存IDの変更・再利用・振り直しは、過去の成績CSVの志望校を変えてしまうため行わないでください。新しい学校は未使用のIDで追加します。
 
-マスタを変更したらbackendを再起動します。JAR配布時は再ビルドするか、次のように外部マスタを明示して起動できます。
+保存前のファイルは同じディレクトリの `backup` に残ります。復旧時はアプリを終了し、現在のファイルを退避してから対象のバックアップを `school-master.csv` としてコピーし、再起動してください。復旧時点より後の登録・編集は反映されません。
+
+JARで既存の外部マスタを明示した場合、画面からの保存はそのファイルを直接更新します。複数プロセスで同じファイルを共有しないでください。
 
 ```powershell
 java -jar backend/target/saitama-school-advisor-0.0.1-SNAPSHOT.jar --advisor.school-master=file:C:/SchoolAdvisor/school-master.csv
 ```
 
-外部マスタもUTF-8で保存してください。偏差値は小数第1位に丸めます。マスタは起動時に一括読込し、実行中には切り替わりません。
 過去と同じ判定を再現するには、元CSVと使用したマスタ・アプリのバージョンもセットで保管してください。
-学校IDの確認には `school_id_mapping.csv`、区分別CSV、`school_id_mapping.xlsx` を利用できます。これらは参照用で、実際の判定にはマスタCSVを使います。
 
 DB版との比較範囲・検証方法・意図した変更は [docs/db-removal.md](docs/db-removal.md) に記載しています。
