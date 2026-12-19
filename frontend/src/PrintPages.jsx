@@ -36,12 +36,14 @@ function PrintPage({children, pageNumber, landscape}) {
   </div>;
 }
 
-export default function PrintPages({items, perPage = 1, renderItem, landscape = false}) {
+export default function PrintPages({groups, perPage = 1, renderItem, landscape = false}) {
   const pages = [];
-  for (let i = 0; i < items.length; i += perPage) pages.push(items.slice(i, i + perPage));
+  for (const group of groups) {
+    for (let i = 0; i < group.length; i += perPage) pages.push(group.slice(i, i + perPage));
+  }
   return <div className="report-print-copy" aria-hidden="true">
     {pages.map((page, index) => <PrintPage key={index} pageNumber={index + 1} landscape={landscape}>
-      {page.map((item, offset) => renderItem(item, index * perPage + offset))}
+      {page.map(renderItem)}
     </PrintPage>)}
   </div>;
 }

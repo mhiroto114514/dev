@@ -1,6 +1,7 @@
 import {Fragment, useState} from 'react';
 import PrintPages from './PrintPages';
 import CsvImportForm from './CsvImportForm';
+import {academies, academyName} from './academy';
 
 const subjects = ['国', '数', '英', '理', '社'];
 const fields = ['japanese', 'math', 'english', 'science', 'socialstudies'];
@@ -38,6 +39,10 @@ export default function HistoryReport() {
     students.get(row.studentCode).rows.set(row.times, row);
   }
 
+  // Keep the API's student-code order within each academy.
+  const entries = Array.from(students);
+  const groups = academies.map(name => entries.filter(([code]) => academyName(code) === name));
+
   return <main className="history-page report-workspace">
     <CsvImportForm multiple files={files} loading={loading} error={error} onSubmit={submit} canPrint={students.size > 0}
       onFilesChange={selection => {
@@ -48,16 +53,19 @@ export default function HistoryReport() {
     {result && <section className="history-results" aria-label="結果">
     <div className="report-screen-content">
         <h2 className="report-results-title">結果</h2>
-      {Array.from(students, ([code, student]) => <HistoryStudent code={code} student={student} key={code}/>)}
+      {groups.flat().map(([code, student]) => <HistoryStudent code={code} student={student} key={code}/>)}
     </div>
-    <PrintPages items={Array.from(students)} perPage={5} landscape renderItem={([code, student]) => <HistoryStudent code={code} student={student} key={code}/>}/>
+    <PrintPages groups={groups} perPage={5} landscape renderItem={([code, student]) => <HistoryStudent code={code} student={student} key={code}/>}/>
     </section>}
   </main>;
 }
 
 function HistoryStudent({code, student}) {
   return <section className="history-student">
-      <div className="history-student-heading"><h2>氏名：{student.name}　 ID：{code}</h2></div>
+      <div className="history-student-heading">
+        <h2>氏名：{student.name}　 ID：{code}</h2>
+        <strong className="history-academy">{academyName(code)}</strong>
+      </div>
       <div className="history-table-scroll"><table className="history-table" aria-label={`${student.name}さんの全7回の成績`}>
         <colgroup><col style={{width: '4%'}}/>{Array.from({length: 12}, (_, i) => <col key={i} style={{width: '3%'}}/>)}
           {[0, 1, 2, 3, 4].map(i => <Fragment key={i}><col style={{width: '10.5%'}}/><col style={{width: '1.5%'}}/></Fragment>)}

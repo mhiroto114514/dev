@@ -65,6 +65,40 @@ fs.mkdirSync(output, {recursive:true});
     await printCheck('.single-report-panel',1,'three');
     const heading = await page.locator('.report-print-copy .print-score-summary thead').first().innerText();
     assert(!heading.includes('理科') && !heading.includes('社会') && !heading.includes('5教科'));
+    if (!process.env.ADVISOR_TEST_STATIC_DIR) {
+      const codes = [100000, 99999, 1000000, 999999, 11004, 11003, 11002, 11001, 100004, 100003, 100002, 100001];
+      const mixed = ids => ({
+        name:'mixed.csv', mimeType:'text/csv',
+        buffer:Buffer.from(three.split('\n')[0] + '\n' + ids.map(id =>
+          three.split('\n')[1].replace('Student,1,', 'Test' + id + ',' + id + ',')).join('\n'))
+      });
+      await page.emulateMedia({media:'screen'});
+      await page.locator('.score-form input').setInputFiles(mixed(codes.slice(0,3)));
+      await page.locator('.score-form .csv-confirm').click();
+      await page.locator('.single-report-panel .ledger-student-head').first().waitFor();
+      for (const area of ['.report-screen-content', '.report-print-copy']) {
+        assert.deepEqual(await page.locator(area + ' .result-header-school').allTextContents(),
+          ['志成桜塾','花咲スクール','花咲スクール']);
+      }
+      await printCheck('.single-report-panel',3,'mixed-single');
+      await page.emulateMedia({media:'screen'});
+      await page.locator('.report-tabs button').nth(1).click();
+      await page.locator('.history-controls input').setInputFiles(mixed(codes));
+      await page.locator('.history-controls .csv-confirm').click();
+      await page.locator('.history-page .report-screen-content .history-student').first().waitFor();
+      await printCheck('.history-page',4,'mixed-history');
+      const groups = await page.locator('.history-page .report-print-page').evaluateAll(frames => frames.map(frame => {
+        const labels = [...frame.querySelectorAll('.history-academy')].filter(el => el.offsetWidth);
+        const box = labels[0].getBoundingClientRect();
+        const bounds = frame.getBoundingClientRect();
+        return [labels.map(el => el.textContent), bounds.right - box.right < 30 && box.top - bounds.top < 10,
+          [...frame.querySelectorAll('h2')].map(el => Number(el.textContent.split('ID：')[1]))];
+      }));
+      assert.deepEqual(groups, [
+        [['花咲スクール'],true,[11001,11002,11003,11004,99999]], [['花咲スクール'],true,[1000000]],
+        [['志成桜塾'],true,[100000,100001,100002,100003,100004]], [['志成桜塾'],true,[999999]]
+      ]);
+    }
     assert.deepEqual(errors,[]);
     // Historical fixtures can contain external font links removed from the current app.
     if (!process.env.ADVISOR_TEST_STATIC_DIR) assert.deepEqual(externalRequests,[]);
@@ -81,7 +115,7 @@ fs.mkdirSync(output, {recursive:true});
       }));
       for (const size of sizes) {
         assert(size.bottom <= 1 && size.left <= 1 && size.right <= 1, JSON.stringify(size));
-        assert(size.students <= (name === 'history' ? 5 : 1));
+        assert(size.students <= (selector === '.history-page' ? 5 : 1));
       }
       await page.pdf({path:path.join(output,name+'.pdf'),preferCSSPageSize:true,printBackground:true});
       await frames.first().screenshot({path:path.join(output,name+'.png')});

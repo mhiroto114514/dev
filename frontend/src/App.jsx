@@ -4,6 +4,7 @@ import './history.css';
 import PrintPages from './PrintPages';
 import CsvImportForm from './CsvImportForm';
 import SchoolMaster from './SchoolMaster';
+import {academyName} from './academy';
 
 const schoolCategoryLabels = {
   PUBLIC: '公立',
@@ -22,8 +23,7 @@ const text = {
   failedImport: 'CSVの取り込みに失敗しました。',
   usedScore: '判定使用偏差値',
   targetDev: '目標偏差値',
-  judge: '判定',
-  schoolName: '花咲スクール'
+  judge: '判定'
 };
 
 
@@ -117,7 +117,7 @@ function SingleReport() {
                 <StudentLedger ledger={ledger} key={`${ledger.studentCode}-${ledger.times}-${index}`}/>
               ))}
             </div>
-            <PrintPages items={importResult.ledgers} renderItem={(ledger, index) => <StudentLedger ledger={ledger} key={index}/>}/>
+            <PrintPages groups={[importResult.ledgers]} renderItem={ledger => <StudentLedger ledger={ledger} key={ledger.studentCode}/>}/>
         </section>}
       </main>
     </div>
@@ -129,7 +129,7 @@ function StudentLedger({ledger}) {
                 <article className="student-ledger" >
                   <div className="result-header">
                     <h2>第{ledger.times}回 学力診断テスト</h2>
-                    <p className="result-header-school">{text.schoolName}</p>
+                    <p className="result-header-school">{academyName(ledger.studentCode)}</p>
                   </div>
 
                   <div className="ledger-student-head">
