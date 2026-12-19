@@ -1,6 +1,6 @@
 .report-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
   margin: 0 0 20px;
   background: #806a2c;
@@ -26,6 +26,9 @@
   color: #fff;
 }
 .report-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
+@media screen and (max-width: 540px) {
+  .report-tabs button { font-size: 0.9rem; padding: 12px 2px; min-height: 58px; }
+}
 [hidden] { display: none !important; }
 .history-student { background: #fff; margin-bottom: 32px; }
 .history-student-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; }

@@ -95,7 +95,8 @@ public final class DesktopLauncher {
             ConfigurableApplicationContext started = application.run(
                     "--spring.config.location=classpath:/application.properties",
                     "--spring.profiles.active=desktop", "--server.address=127.0.0.1", "--server.port=0",
-                    "--advisor.school-master=classpath:school-master.csv");
+                    "--advisor.school-master=classpath:school-master.csv",
+                    "--advisor.master-directory=" + dataDirectory);
             context = started;
             if (stopping.get()) {
                 started.close();

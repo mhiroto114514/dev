@@ -1,0 +1,66 @@
+@media screen {
+  .school-master .csv-import-heading { margin-bottom: 24px; }
+  .school-tools, .school-actions, .school-tools label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .school-tools { gap: 20px; }
+  .school-master input, .school-master select {
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid #b9b8b2;
+    border-radius: 3px;
+    background: white;
+    font-size: 15px;
+    color: inherit;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .school-tools input { width: 350px; }
+  .school-tools select { width: 150px; }
+  .school-actions { margin: 26px 0 12px; justify-content: end; }
+  .school-actions strong { margin-right: auto; font-size: 17px; }
+  .school-master .csv-file-button { white-space: normal; max-width: 100%; }
+  .school-master .history-table { min-width: 780px; table-layout: auto; background: white; }
+  .school-master .history-table :is(th, td) {
+    font-size: 15px;
+    padding: 6px 12px;
+    height: 44px;
+    border-color: #b3bec8;
+  }
+  .school-master tr > :nth-child(2) { text-align: left; width: 39%; overflow-wrap: anywhere; }
+  .school-master td button {
+    border: 0;
+    background: none;
+    color: #225987;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding: 0 10px;
+    cursor: pointer;
+  }
+  .school-master td button + button { color: #805129; border-left: 1px solid #ccd1d5; }
+  .school-master dialog {
+    color: inherit;
+    border: 1px solid #aeb5bc;
+    border-radius: 5px;
+    padding: 28px;
+    width: 628px;
+    box-shadow: 0 12px 36px #0002;
+  }
+  .school-master dialog::backdrop { background: #14213555; }
+  .school-field { display: grid; grid-template-columns: 212px 1fr; align-items: center; margin: 18px 0; }
+  .school-master [role="alert"] { color: #9f2618; }
+  .school-master [role="status"]:not(:empty) { margin-bottom: 12px; color: #165039; }
+}
+@media screen and (max-width: 640px) {
+  .school-field { grid-template-columns: 1fr; gap: 6px; }
+  .school-tools label { width: 100%; display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .school-tools :is(input, select) { width: 100%; }
+  .school-actions { justify-content: start; }
+}
+@media print {
+  .school-master { display: none; }
+}
