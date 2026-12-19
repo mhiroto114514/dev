@@ -89,7 +89,7 @@ export default function SchoolMaster({categories}) {
     setStatus('active');
   }
 
-  async function save(school) {
+  async function save(school, statusChange = false) {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -104,7 +104,14 @@ export default function SchoolMaster({categories}) {
       setEditing(null);
       if (!id) clear();
       const saved = id ? updated.schools.find(s => s.id === id) : updated.schools.at(-1);
-      setMessage('高校番号 ' + saved.id + '　' + saved.name + ' を保存しました。判定済みの帳票に反映するには再度「確認」を押してください。');
+      const label = '高校番号 ' + saved.id + '　' + saved.name;
+      if (statusChange) {
+        setMessage(label + (saved.active ? 'の使用を再開しました。' : 'を使用停止にしました。'));
+      } else if (!id) {
+        setMessage(label + 'を登録しました。');
+      } else {
+        setMessage(label + 'を更新しました。表示中の帳票に反映するには、「個別帳票」または「成績一覧」タブで、もう一度「確認」を押してください。');
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -144,7 +151,7 @@ export default function SchoolMaster({categories}) {
           <td><button disabled={busy} onClick={() => {setError(''); setEditing(s);}}>編集</button>
             <button disabled={busy} onClick={() => {
               if (window.confirm('高校番号 ' + s.id + '　' + s.name + ' を' + (s.active ? '使用停止しますか？\n過去の成績CSVでは引き続き判定できます。' : '使用再開しますか？'))) {
-                save({...s, active: !s.active});
+                save({...s, active: !s.active}, true);
               }
             }}>{s.active ? '使用停止' : '使用再開'}</button></td>
         </tr>)}</tbody>
