@@ -28,7 +28,8 @@ const directory = fs.mkdtempSync(path.join(target, 'master-check-'));
     });
     const url = 'http://127.0.0.1:' + port;
     const env = {...process.env, ADVISOR_TEST_FRONTEND_URL:url, ADVISOR_TEST_BACKEND_URL:url};
-    for (const script of ['tools/db-removal/browser-check.cjs','tools/ui/import-flow-check.cjs']) {
+    for (const script of ['tools/db-removal/browser-check.cjs','tools/ui/import-flow-check.cjs',
+      'tools/ui/report-parity-check.cjs']) {
       execFileSync(process.execPath, [script], {cwd:root, env, stdio:'inherit', windowsHide:true});
     }
     browser = await chromium.launch({channel:'msedge'});
