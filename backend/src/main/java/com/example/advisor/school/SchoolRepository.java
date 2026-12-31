@@ -156,7 +156,7 @@ public class SchoolRepository {
         School school() { return new School("school-" + id, name, category); }
         Course course() {
             // Keep the existing course interpretation; names already contain the course label.
-            return new Course("course-" + id, "school-" + id, "普通科", name, ScoreType.FIVE_SUBJECT, deviation);
+            return new Course("course-" + id, "school-" + id, "普通科", name, deviation);
         }
     }
 

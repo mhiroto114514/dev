@@ -31,8 +31,8 @@ class DatabaseFreeApplicationTest {
     }
 
     @Test void csvEndpointsWorkWithoutDatabaseAndKeepValidation() throws Exception {
-        String header = "name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,first_choice,second_choice,third_choice\n";
-        String row = "Student,1,1,50,50,50,50.1,51.2,52.3,55.7,1,,\n";
+        String header = "name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,saitama_deviation_three,first_choice,second_choice,third_choice\n";
+        String row = "Student,1,1,50,50,50,50.1,51.2,52.3,55.7,68.2,1,,\n";
         for (String endpoint : new String[]{"csv-import", "csv-preview"}) {
             String field = endpoint.equals("csv-import") ? "file" : "files";
             http.perform(multipart("/api/judgements/" + endpoint).file(new MockMultipartFile(field, "test.csv", "text/csv", (header + row).getBytes(StandardCharsets.UTF_8))))

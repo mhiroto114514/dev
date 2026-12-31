@@ -58,7 +58,7 @@ fs.mkdirSync(output, {recursive:true});
     assert.equal(await page.locator('.single-report-panel .report-screen-content .student-ledger').count(),26);
     await printCheck('.single-report-panel',26,'single');
     await page.emulateMedia({media:'screen'});
-    const three = 'name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,first_choice,second_choice,third_choice\nStudent,1,1,50,50,50,50.1,51.2,52.3,55.7,1,,245\n';
+    const three = 'name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,saitama_deviation_three,first_choice,second_choice,third_choice\nStudent,1,1,50,50,50,50.1,51.2,52.3,55.7,68.2,1,,245\n';
     await page.locator('.score-form input').setInputFiles({name:'three.csv',mimeType:'text/csv',buffer:Buffer.from(three)});
     await page.locator('.score-form .csv-confirm').click();
     await page.waitForFunction(() => document.querySelector('.single-report-panel .ledger-student-head')?.textContent.includes('Student'));
@@ -66,6 +66,13 @@ fs.mkdirSync(output, {recursive:true});
     const heading = await page.locator('.report-print-copy .print-score-summary thead').first().innerText();
     assert(!heading.includes('理科') && !heading.includes('社会') && !heading.includes('5教科'));
     if (!process.env.ADVISOR_TEST_STATIC_DIR) {
+      // Average 51.2 and general 55.7 would both give D; Saitama 68.2 gives C for target 72.
+      const printed = page.locator('.single-report-panel .report-print-copy');
+      assert.match(await printed.locator('.sub-meta-emphasis').first().textContent(), /3教科/);
+      assert.equal(await printed.locator('.badge span').first().textContent(), 'C');
+      assert.equal(await printed.locator('.print-score-summary tbody tr').last().locator('td').last().textContent(), '68.2');
+      const marker = await printed.locator('.axis-marker-student').first().evaluate(el => parseFloat(el.style.left));
+      assert(Math.abs(marker - 76.4) < 0.01);
       const codes = [100000, 99999, 1000000, 999999, 11004, 11003, 11002, 11001, 100004, 100003, 100002, 100001];
       const mixed = ids => ({
         name:'mixed.csv', mimeType:'text/csv',
@@ -87,6 +94,7 @@ fs.mkdirSync(output, {recursive:true});
       await page.locator('.history-controls .csv-confirm').click();
       await page.locator('.history-page .report-screen-content .history-student').first().waitFor();
       await printCheck('.history-page',4,'mixed-history');
+      assert.equal(await page.locator('.history-page .report-print-copy .history-grade').first().textContent(), 'C');
       const groups = await page.locator('.history-page .report-print-page').evaluateAll(frames => frames.map(frame => {
         const labels = [...frame.querySelectorAll('.history-academy')].filter(el => el.offsetWidth);
         const box = labels[0].getBoundingClientRect();

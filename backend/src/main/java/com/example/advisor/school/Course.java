@@ -5,7 +5,6 @@ public record Course(
         String schoolCode,
         String department,
         String courseName,
-        ScoreType scoreType,
         double deviationValue
 ) {
 }

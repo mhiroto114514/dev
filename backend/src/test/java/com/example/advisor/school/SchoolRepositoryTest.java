@@ -28,7 +28,6 @@ class SchoolRepositoryTest {
             assertEquals(SchoolCategory.valueOf(tuple.group(3)), school.schoolCategory());
             assertEquals(Double.parseDouble(tuple.group(2)), course.deviationValue());
             assertEquals(school.name(), course.courseName());
-            assertEquals(ScoreType.FIVE_SUBJECT, course.scoreType());
         }
         assertEquals(474, id);
         long masterRows = new ClassPathResource("school-master.csv").getContentAsString(StandardCharsets.UTF_8)

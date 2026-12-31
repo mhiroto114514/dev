@@ -269,7 +269,9 @@ public class CsvImportService {
 
     private double parseDeviation(String raw, int lineNumber, String column) {
         try {
-            return roundToOneDecimal(Double.parseDouble(raw.trim()));
+            double value = Double.parseDouble(raw.trim());
+            if (!Double.isFinite(value)) throw new NumberFormatException();
+            return roundToOneDecimal(value);
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("CSV line " + lineNumber + ": invalid number in " + column);
         }

@@ -41,8 +41,8 @@ class DistributionApplicationTest {
             count++;
         }
         assertTrue(count >= 2);
-        String csv = "name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,first_choice,second_choice,third_choice\n"
-                + "Distribution Student,1,1,50,50,50,50.1,51.2,52.3,55.7,1,,\n";
+        String csv = "name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,saitama_deviation_three,first_choice,second_choice,third_choice\n"
+                + "Distribution Student,1,1,50,50,50,50.1,51.2,52.3,55.7,68.2,1,,\n";
         for (String endpoint : new String[]{"csv-import", "csv-preview"}) {
             var body = new LinkedMultiValueMap<String, Object>();
             body.add(endpoint.equals("csv-import") ? "file" : "files", new ByteArrayResource(csv.getBytes(StandardCharsets.UTF_8)) {

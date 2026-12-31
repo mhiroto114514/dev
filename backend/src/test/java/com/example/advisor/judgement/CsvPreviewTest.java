@@ -13,11 +13,11 @@ import static org.mockito.Mockito.*;
 class CsvPreviewTest {
     private SchoolRepository schools;
     private CsvImportService csv;
-    private static final String HEADER = "name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,first_choice,second_choice,third_choice\n";
+    private static final String HEADER = "name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,saitama_deviation_three,first_choice,second_choice,third_choice\n";
 
     @BeforeEach void setup() {
         schools = mock(SchoolRepository.class);
-        Course course = new Course("course-1", "school-1", "", "School", ScoreType.FIVE_SUBJECT, 50);
+        Course course = new Course("course-1", "school-1", "", "School", 50);
         School school = new School("school-1", "School", SchoolCategory.PUBLIC);
         when(schools.findCourseByCode("course-1")).thenReturn(Optional.of(course));
         when(schools.findSchoolByCode("school-1")).thenReturn(Optional.of(school));
@@ -30,7 +30,7 @@ class CsvPreviewTest {
 
     private void fiveSchools() {
         for (int i = 2; i <= 5; i++) {
-            var course = new Course("course-" + i, "school-" + i, "", "School " + i, ScoreType.FIVE_SUBJECT, 50);
+            var course = new Course("course-" + i, "school-" + i, "", "School " + i, 50);
             var school = new School("school-" + i, "School " + i, SchoolCategory.PRIVATE);
             when(schools.findCourseByCode("course-" + i)).thenReturn(Optional.of(course));
             when(schools.findSchoolByCode("school-" + i)).thenReturn(Optional.of(school));
@@ -39,7 +39,7 @@ class CsvPreviewTest {
 
     private MockMultipartFile fiveFile(String choices) {
         return new MockMultipartFile("files", "five.csv", "text/csv", (HEADER.trim() + ",fourth_choice,fifth_choice\n"
-                + "Student,1,1,50,50,50,50.1,50,50,50," + choices + "\n").getBytes(StandardCharsets.UTF_8));
+                + "Student,1,1,50,50,50,50.1,50,50,50,58," + choices + "\n").getBytes(StandardCharsets.UTF_8));
     }
 
     @Test void fiveChoicesWorkInBothModesAndOldCsvPadsToFive() {
@@ -49,7 +49,7 @@ class CsvPreviewTest {
         assertEquals(5, preview.results().size());
         assertEquals("School 5", preview.results().get(4).schoolName());
         assertEquals(preview, csv.importAndJudge(input).ledgers().get(0));
-        var old = csv.preview(new MultipartFile[]{file("old.csv", "Student,1,1,50,50,50,50,50,50,50,1,,\n")}).ledgers().get(0);
+        var old = csv.preview(new MultipartFile[]{file("old.csv", "Student,1,1,50,50,50,50,50,50,50,58,1,,\n")}).ledgers().get(0);
         assertEquals(5, old.results().size());
         assertNull(old.results().get(4));
     }
@@ -72,9 +72,9 @@ class CsvPreviewTest {
     }
 
     @Test void groupsSortsDeduplicatesAndPreservesSlots() {
-        String second = "Student,2,2,0,50,50,50.1,50,50,50,,1,\n";
+        String second = "Student,2,2,0,50,50,50.1,50,50,50,58,,1,\n";
         var result = csv.preview(new MultipartFile[]{file("second.csv", second), file("first.csv",
-                "Student,2,1,50,50,50,50,50,50,50,1,,\nOther,1,1,50,50,50,50,50,50,50,1,,\n"), file("copy.csv", second)});
+                "Student,2,1,50,50,50,50,50,50,50,58,1,,\nOther,1,1,50,50,50,50,50,50,50,58,1,,\n"), file("copy.csv", second)});
         assertEquals(3, result.ledgers().size());
         assertEquals(1, result.ledgers().get(0).studentCode());
         assertEquals(1, result.ledgers().get(1).times());
@@ -89,27 +89,44 @@ class CsvPreviewTest {
 
     @Test void conflictsIdentifyBothSources() {
         var ex = assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[]{
-                file("a.csv", "Student,1,1,50,50,50,50,50,50,50,1,,\n"),
-                file("b.csv", "Student,1,1,51,50,50,50,50,50,50,1,,\n")}));
+                file("a.csv", "Student,1,1,50,50,50,50,50,50,50,58,1,,\n"),
+                file("b.csv", "Student,1,1,51,50,50,50,50,50,50,58,1,,\n")}));
         assertTrue(ex.getMessage().contains("a.csv / 2"));
         assertTrue(ex.getMessage().contains("b.csv / 2"));
     }
 
     @Test void rejectsInvalidRoundNameAndSchool() {
-        assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[]{file("range.csv", "Student,1,8,50,50,50,50,50,50,50,1,,\n")}));
-        assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[]{file("name.csv", "Student,1,1,50,50,50,50,50,50,50,1,,\nOther,1,2,50,50,50,50,50,50,50,1,,\n")}));
-        assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[]{file("school.csv", "Student,1,1,50,50,50,50,50,50,50,99,,\n")}));
+        assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[]{file("range.csv", "Student,1,8,50,50,50,50,50,50,50,58,1,,\n")}));
+        assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[]{file("name.csv", "Student,1,1,50,50,50,50,50,50,50,58,1,,\nOther,1,2,50,50,50,50,50,50,50,58,1,,\n")}));
+        assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[]{file("school.csv", "Student,1,1,50,50,50,50,50,50,50,58,99,,\n")}));
     }
 
     @Test void emptyFilesFailAndNoChoicesAreAllowedForHistory() {
         assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[0]));
         assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[]{file("empty.csv", "")}));
-        var row = csv.preview(new MultipartFile[]{file("none.csv", "Student,1,1,50,50,50,50,50,50,50,,,\n")}).ledgers().get(0);
+        var row = csv.preview(new MultipartFile[]{file("none.csv", "Student,1,1,50,50,50,50,50,50,50,58,,,\n")}).ledgers().get(0);
         assertTrue(row.results().stream().allMatch(java.util.Objects::isNull));
     }
 
+    @Test void matchingSaitamaColumnIsMandatoryEvenWithGeneralValuesAndZeroScores() {
+        for (String field : new String[]{"", "science", "socialstudies", "deviation_science",
+                "deviation_socialstudies", "deviation_five"}) {
+            String header = HEADER.trim() + (field.isEmpty() ? "" : "," + field);
+            String row = "Student,1,1,50,50,50,50,50,50,60," + (field.isEmpty() ? "" : "70") + ",1,,"
+                    + (field.isEmpty() ? "" : ",0");
+            var input = new MockMultipartFile("file", "sample.csv", "text/csv",
+                    (header + "\n" + row).getBytes(StandardCharsets.UTF_8));
+            for (var failure : java.util.List.of(
+                    assertThrows(IllegalArgumentException.class, () -> csv.importAndJudge(input)),
+                    assertThrows(IllegalArgumentException.class, () -> csv.preview(new MultipartFile[]{input})))) {
+                assertTrue(failure.getMessage().contains("sample.csv / 2行目"));
+                assertTrue(failure.getMessage().contains(field.isEmpty() ? "saitama_deviation_three" : "saitama_deviation_five"));
+            }
+        }
+    }
+
     @Test void originalImportMatchesPreview() {
-        var input = file("a.csv", "Student,1,1,50,50,50,50,50,50,50,1,,\n");
+        var input = file("a.csv", "Student,1,1,50,50,50,50,50,50,50,58,1,,\n");
         var preview = csv.preview(new MultipartFile[]{input}).ledgers().get(0);
         var imported = csv.importAndJudge(input).ledgers().get(0);
         assertEquals(preview.results().get(0), imported.results().get(0));

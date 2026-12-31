@@ -69,7 +69,7 @@ const directory = fs.mkdtempSync(path.join(target, 'master-check-'));
     await row.waitFor({state:'hidden'});
     assert.equal(await notice.textContent(), '高校番号 475　確認校（普通）を使用停止にしました。');
     assert(!(await csv()).includes('確認校'));
-    const sample = 'name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,first_choice,second_choice,third_choice\nStudent,1,1,50,50,50,50,50,50,55,475,,\n';
+    const sample = 'name,student_id,times,japanese,math,english,deviation_japanese,deviation_math,deviation_english,deviation_three,saitama_deviation_three,first_choice,second_choice,third_choice\nStudent,1,1,50,50,50,50,50,50,55,61.5,475,,\n';
     for (const api of ['csv-import','csv-preview']) {
       const response = await page.request.post(url + '/api/judgements/' + api, {multipart:{
         [api === 'csv-import' ? 'file' : 'files']:{name:'test.csv',mimeType:'text/csv',buffer:Buffer.from(sample)}

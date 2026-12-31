@@ -60,8 +60,10 @@ name,student_id,times,japanese,math,english,science,socialstudies,deviation_japa
 - deviation_socialstudies：社会の偏差値（任意。未受験・未算出なら空欄可）
 - deviation_three：3教科偏差値（必須）
 - deviation_five：5教科偏差値（任意。未受験・未算出なら空欄可）
-- saitama_deviation_three：埼玉県基準の3教科偏差値（任意）
-- saitama_deviation_five：埼玉県基準の5教科偏差値（任意）
+- saitama_deviation_three：埼玉県基準の3教科偏差値（3教科受験で必須）
+- saitama_deviation_five：埼玉県基準の5教科偏差値（5教科受験で必須）
+
+理科・社会の得点や偏差値、通常または埼玉の5教科偏差値のどれかが入力されていれば5教科受験です（0も入力扱い）。すべて空欄なら3教科受験です。判定は受験区分に対応する埼玉偏差値のみを使い、欠落時はファイル名・行番号を表示して取り込みを中止します。
 
 【志望校】
 

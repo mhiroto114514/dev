@@ -33,18 +33,26 @@ public class JudgementService {
         if (!allowEmptyChoices && ids.stream().allMatch(java.util.Objects::isNull)) {
             throw new IllegalArgumentException("志望校を1校以上選択してください。");
         }
+        boolean five = request.scienceScore() != null || request.socialstudiesScore() != null
+                || request.scienceDeviation() != null || request.socialstudiesDeviation() != null
+                || request.fiveSubjectDeviation() != null || request.saitamaDeviationFive() != null;
+        ScoreType type = five ? ScoreType.FIVE_SUBJECT : ScoreType.THREE_SUBJECT;
+        Double deviation = five ? request.saitamaDeviationFive() : request.saitamaDeviationThree();
+        if (deviation == null) {
+            throw new IllegalArgumentException(five
+                    ? "埼玉5教科偏差値（saitama_deviation_five）が必要です。"
+                    : "埼玉3教科偏差値（saitama_deviation_three）が必要です。");
+        }
         return new JudgementResponse(ids.stream()
-                .map(id -> id == null ? null : buildSchoolResult("course-" + id, request))
+                .map(id -> id == null ? null : buildSchoolResult("course-" + id, type, deviation))
                 .toList());
     }
 
-    private SchoolJudgementResult buildSchoolResult(String courseCode, JudgementRequest request) {
+    private SchoolJudgementResult buildSchoolResult(String courseCode, ScoreType type, double studentDeviation) {
         Course desiredCourse = schoolRepository.findCourseByCode(courseCode)
             .orElseThrow(() -> new IllegalArgumentException("志望コースが見つかりません。"));
         School desiredSchool = schoolRepository.findSchoolByCode(desiredCourse.schoolCode())
             .orElseThrow();
-
-        double studentDeviation = resolveStudentDeviation(desiredCourse.scoreType(), request);
 
         double difference = studentDeviation - desiredCourse.deviationValue();
 
@@ -55,7 +63,7 @@ public class JudgementService {
             "",
             desiredSchool.schoolCategory(),
             toJudgement(difference),
-            desiredCourse.scoreType(),
+            type,
             studentDeviation,
             desiredCourse.deviationValue(),
             difference
@@ -73,72 +81,6 @@ public class JudgementService {
                 throw new IllegalArgumentException("偏差値が扱える範囲（-999.9〜999.9）を超えています。");
             }
         }
-    }
-
-    private double resolveStudentDeviation(ScoreType scoreType, JudgementRequest request) {
-        Double threeSubjectAverage = average(
-                request.japaneseDeviation(),
-                request.mathDeviation(),
-                request.englishDeviation()
-        );
-        Double fiveSubjectAverage = average(
-                request.japaneseDeviation(),
-                request.mathDeviation(),
-                request.englishDeviation(),
-                request.scienceDeviation(),
-                request.socialstudiesDeviation()
-        );
-
-        Double selected;
-        if (scoreType == ScoreType.THREE_SUBJECT) {
-            selected = firstNonNull(
-                    request.saitamaDeviationThree(),
-                    request.threeSubjectDeviation(),
-                    threeSubjectAverage,
-                    request.saitamaDeviationFive(),
-                    request.fiveSubjectDeviation(),
-                    fiveSubjectAverage
-            );
-        } else {
-            selected = firstNonNull(
-                    request.saitamaDeviationFive(),
-                    request.fiveSubjectDeviation(),
-                    fiveSubjectAverage,
-                    request.saitamaDeviationThree(),
-                    request.threeSubjectDeviation(),
-                    threeSubjectAverage
-            );
-        }
-
-        if (selected == null) {
-            throw new IllegalArgumentException("No deviation score is available for judgement.");
-        }
-        return selected;
-    }
-
-    @SafeVarargs
-    private static <T> T firstNonNull(T... values) {
-        for (T value : values) {
-            if (value != null) {
-                return value;
-            }
-        }
-        return null;
-    }
-
-    private Double average(Double... values) {
-        double sum = 0;
-        int count = 0;
-        for (Double value : values) {
-            if (value != null) {
-                sum += value;
-                count++;
-            }
-        }
-        if (count == 0) {
-            return null;
-        }
-        return sum / count;
     }
 
     private String toJudgement(double difference) {
