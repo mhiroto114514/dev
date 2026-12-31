@@ -54,7 +54,9 @@ public class JudgementService {
         School desiredSchool = schoolRepository.findSchoolByCode(desiredCourse.schoolCode())
             .orElseThrow();
 
-        double difference = studentDeviation - desiredCourse.deviationValue();
+        // Subtract in decimal so e.g. 65.1 - 62.1 reaches the inclusive A boundary.
+        BigDecimal difference = BigDecimal.valueOf(studentDeviation)
+                .subtract(BigDecimal.valueOf(desiredCourse.deviationValue()));
 
         return new SchoolJudgementResult(
             desiredSchool.name(),
@@ -66,7 +68,7 @@ public class JudgementService {
             type,
             studentDeviation,
             desiredCourse.deviationValue(),
-            difference
+            difference.doubleValue()
         );
     }
 
@@ -83,14 +85,14 @@ public class JudgementService {
         }
     }
 
-    private String toJudgement(double difference) {
-        if (difference >= 3) {
+    private String toJudgement(BigDecimal difference) {
+        if (difference.compareTo(BigDecimal.valueOf(3)) >= 0) {
             return "A";
         }
-        if (difference >= -2) {
+        if (difference.compareTo(BigDecimal.valueOf(-2)) >= 0) {
             return "B";
         }
-        if (difference >= -5) {
+        if (difference.compareTo(BigDecimal.valueOf(-5)) >= 0) {
             return "C";
         }
         return "D";

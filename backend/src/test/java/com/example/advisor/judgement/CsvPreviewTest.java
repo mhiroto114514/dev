@@ -3,6 +3,8 @@ package com.example.advisor.judgement;
 import com.example.advisor.school.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +28,37 @@ class CsvPreviewTest {
 
     private MockMultipartFile file(String name, String rows) {
         return new MockMultipartFile("files", name, "text/csv", (HEADER + rows).getBytes(StandardCharsets.UTF_8));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "65.0, 62.1,  2.9, B",
+            "65.1, 62.1,  3.0, A",
+            "65.2, 62.1,  3.1, A",
+            "62.3, 64.4, -2.1, C",
+            "62.4, 64.4, -2.0, B",
+            "62.5, 64.4, -1.9, B",
+            "59.3, 64.4, -5.1, D",
+            "59.4, 64.4, -5.0, C",
+            "59.5, 64.4, -4.9, C"
+    })
+    void decimalTargetsRespectInclusiveBoundariesInBothReports(double student, double target,
+                                                               double difference, String expected) {
+        when(schools.findCourseByCode("course-1")).thenReturn(Optional.of(
+                new Course("course-1", "school-1", "", "School", target)));
+        String header = HEADER.trim() + ",saitama_deviation_five\n";
+        String rows = "Three,1,1,50,50,50,50,50,50,50," + student + ",1,,,\n"
+                + "Five,2,1,50,50,50,50,50,50,50,50,1,,," + student + "\n";
+        var input = new MockMultipartFile("file", "boundary.csv", "text/csv",
+                (header + rows).getBytes(StandardCharsets.UTF_8));
+        var single = csv.importAndJudge(input);
+        assertEquals(single, csv.preview(new MultipartFile[]{input}));
+        assertEquals(2, single.ledgers().size());
+        for (var ledger : single.ledgers()) {
+            var result = ledger.results().get(0);
+            assertEquals(expected, result.judgement());
+            assertEquals(difference, result.difference());
+        }
     }
 
     private void fiveSchools() {

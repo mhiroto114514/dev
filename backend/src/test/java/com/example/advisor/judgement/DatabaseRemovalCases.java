@@ -2,6 +2,7 @@ package com.example.advisor.judgement;
 
 import com.example.advisor.school.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -101,6 +102,19 @@ public final class DatabaseRemovalCases {
         Path output = Path.of("target", "db-removal-responses", name + ".json");
         Files.createDirectories(output.getParent());
         Files.writeString(output, canonical, StandardCharsets.UTF_8);
+        // Verify the corrected delta first. Only the frozen hash needs the old binary subtraction.
+        var comparison = JSON.readTree(canonical);
+        for (var ledger : comparison.at("/body/ledgers")) {
+            for (var choice : ledger.path("results")) {
+                if (choice.isNull()) continue;
+                var student = choice.required("studentDeviationValue");
+                var target = choice.required("targetDeviationValue");
+                double exact = student.decimalValue().subtract(target.decimalValue()).doubleValue();
+                org.junit.jupiter.api.Assertions.assertEquals(exact, choice.required("difference").doubleValue(), name);
+                ((ObjectNode) choice).put("difference", student.doubleValue() - target.doubleValue());
+            }
+        }
+        canonical = JSON.writeValueAsString(comparison);
         hashes.put(name, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8))));
     }
 }
